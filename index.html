@@ -1,1 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grace's Alley| E-Commerce Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        .cart-item {
+            transition: all 0.3s ease;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        [x-cloak] { display: none; }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans">
+    <!-- Alpine.js for interactivity -->
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    
+    <div x-data="ecommerceApp()" x-cloak>
+        <!-- Header -->
+        <header class="bg-white shadow-md">
+            <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+                <div class="flex items-center">
+                    <h1 class="text-2xl font-bold text-indigo-600">Artisan Alley</h1>
+                    <nav class="hidden md:ml-8 md:flex space-x-8">
+                        <a href="#" @click="currentPage = 'home'" class="text-gray-700 hover:text-indigo-600">Home</a>
+                        <a href="#" @click="currentPage = 'products'" class="text-gray-700 hover:text-indigo-600">Products</a>
+                        <a href="#" @click="currentPage = 'about'" class="text-gray-700 hover:text-indigo-600">About</a>
+                        <a href="#" @click="currentPage = 'contact'" class="text-gray-700 hover:text-indigo-600">Contact</a>
+                    </nav>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <button @click="cartOpen = !cartOpen" class="text-gray-700 hover:text-indigo-600">
+                            <i class="fas fa-shopping-cart text-xl"></i>
+                            <span x-text="cart.length" class="absolute -top-2 -right-2 bg-indigo-600 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center"></span>
+                        </button>
+                        
+                        <!-- Cart Dropdown -->
+                        <div x-show="cartOpen" @click.away="cartOpen = false" class="absolute right-0 mt-2 w-80 bg-white rounded-md shadow-lg overflow-hidden z-10" x-transition>
+                            <div class="p-4 border-b">
+                                <h3 class="text-lg font-semibold">Your Cart</h3>
+                            </div>
+                            <div class="p-4 max-h-96 overflow-y-auto">
+                                <template x-if="cart.length === 0">
+                                    <p class="text-gray-500 text-center py-4">Your cart is empty</p>
+                                </template>
+                                <template x-for="(item, index) in cart" :key="item.id">
+                                    <div class="flex items-center py-4 border-b cart-item">
+                                        <img :src="item.image" :alt="item.name" class="w-16 h-16 object-cover rounded">
+                                        <div class="ml-4 flex-1">
+                                            <h4 class="text-sm font-medium" x-text="item.name"></h4>
+                                            <p class="text-indigo-600 font-semibold" x-text="`$${item.price}`"></p>
+                                            <div class="flex items-center mt-1">
+                                                <button @click="updateQuantity(item, -1)" class="text-gray-500 hover:text-indigo-600">
+                                                    <i class="fas fa-minus text-xs"></i>
+                                                </button>
+                                                <span x-text="item.quantity" class="mx-2 text-sm"></span>
+                                                <button @click="updateQuantity(item, 1)" class="text-gray-500 hover:text-indigo-600">
+                                                    <i class="fas fa-plus text-xs"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <button @click="removeFromCart(index)" class="text-gray-400 hover:text-red-500">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </template>
+                            </div>
+                            <div class="p-4 border-t">
+                                <div class="flex justify-between mb-4">
+                                    <span class="font-semibold">Total:</span>
+                                    <span x-text="`$${cartTotal}`" class="font-bold text-indigo-600"></span>
+                                </div>
+                                <button @click="checkout()" class="w-full bg-indigo-600 text-white py-2 rounded-md hover:bg-indigo-700 transition">Checkout</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button @click="userMenuOpen = !userMenuOpen" class="flex items-center text-gray-700 hover:text-indigo-600">
+                        <i class="fas fa-user-circle text-xl"></i>
+                    </button>
+                    
+                    <!-- User Menu Dropdown -->
+                    <div x-show="userMenuOpen" @click.away="userMenuOpen = false" class="absolute right-4 mt-2 w-48 bg-white rounded-md shadow-lg z-10" style="top: 60px;" x-transition>
+                        <div class="py-1">
+                            <a href="#" @click="currentPage = 'profile'" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Your Profile</a>
+                            <a href="#" @click="currentPage = 'orders'" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Orders</a>
+                            <a href="#" @click="toggleAdmin(); userMenuOpen = false" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" x-text="isAdmin ? 'Exit Admin' : 'Admin Dashboard'"></a>
+                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Sign out</a>
+                        </div>
+                    </div>
+                    
+                    <button @click="mobileMenuOpen = !mobileMenuOpen" class="md:hidden text-gray-700">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Mobile menu -->
+            <div x-show="mobileMenuOpen" class="md:hidden bg-white border-t">
+                <div class="px-2 pt-2 pb-3 space-y-1">
+                    <a href="#" @click="currentPage = 'home'; mobileMenuOpen = false" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-white hover:bg-indigo-600">Home</a>
+                    <a href="#" @click="currentPage = 'products'; mobileMenuOpen = false" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-white hover:bg-indigo-600">Products</a>
+                    <a href="#" @click="currentPage = 'about'; mobileMenuOpen = false" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-white hover:bg-indigo-600">About</a>
+                    <a href="#" @click="currentPage = 'contact'; mobileMenuOpen = false" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-white hover:bg-indigo-600">Contact</a>
+                </div>
+            </div>
+        </header>
 
+        <!-- Main Content -->
+        <main class="container mx-auto px-4 py-8">
+            <!-- Home Page -->
+            <div x-show="currentPage === 'home'" class="fade-in">
+                <!-- Hero Section -->
+                <section class="bg-indigo-700 text-white rounded-lg p-8 mb-12">
+                    <div class="max-w-2xl">
+                        <h2 class="text-4xl font-bold mb-4">Handcrafted Products for Your Lifestyle</h2>
+                        <p class="text-lg mb-6">Discover unique, artisan-made items that bring beauty and functionality to your everyday life.</p>
+                        <button @click="currentPage = 'products'" class="bg-white text-indigo-700 px-6 py-3 rounded-md font-semibold hover:bg-gray-100 transition">Shop Now</button>
+                    </div>
+                </section>
+
+                <!-- Featured Products -->
+                <section class="mb-12">
+                    <h2 class="text-2xl font-bold mb-6">Featured Products</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <template x-for="product in products.slice(0, 4)" :key="product.id">
+                            <div class="bg-white rounded-lg shadow-md overflow-hidden product-card transition">
+                                <img :src="product.image" :alt="product.name" class="w-full h-48 object-cover">
+                                <div class="p-4">
+                                    <h3 class="font-semibold text-lg mb-2" x-text="product.name"></h3>
+                                    <p class="text-gray-600 mb-4" x-text="product.description"></p>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-indigo-600 font-bold" x-text="`$${product.price}`"></span>
+                                        <button @click="addToCart(product)" class="bg-indigo-600 text-white px-3 py-1 rounded-md hover:bg-indigo-700 transition">Add to Cart</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </section>
+
+                <!-- Features -->
+                <section class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+                    <div class="bg-white p-6 rounded-lg shadow-md text-center">
+                        <div class="text-indigo-600 text-3xl mb-4">
+                            <i class="fas fa-truck"></i>
+                        </div>
+                        <h3 class="font-semibold text-lg mb-2">Free Shipping</h3>
+                        <p class="text-gray-600">On all orders over $50</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md text-center">
+                        <div class="text-indigo-600 text-3xl mb-4">
+                            <i class="fas fa-undo"></i>
+                        </div>
+                        <h3 class="font-semibold text-lg mb-2">Easy Returns</h3>
+                        <p class="text-gray-600">30-day money-back guarantee</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md text-center">
+                        <div class="text-indigo-600 text-3xl mb-4">
+                            <i class="fas fa-headset"></i>
+                        </div>
+                        <h3 class="font-semibold text-lg mb-2">24/7 Support</h3>
+                        <p class="text-gray-600">Dedicated customer service</p>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Products Page -->
+            <div x-show="currentPage === 'products'" class="fade-in">
+                <div class="flex flex-col md:flex-row gap-8">
+                    <!-- Filters -->
+                    <div class="md:w-1/4 bg-white p-6 rounded-lg shadow-md">
+                        <h2 class="text-xl font-bold mb-4">Filters</h2>
+                        
+                        <div class="mb-6">
+                            <h3 class="font-semibold mb-2">Categories</h3>
+                            <div class="space-y-2">
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="form-checkbox text-indigo-600" value="home" x-model="selectedCategories">
+                                    <span class="ml-2">Home Decor</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="form-checkbox text-indigo-600" value="kitchen" x-model="selectedCategories">
+                                    <span class="ml-2">Kitchen</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="form-checkbox text-indigo-600" value="accessories" x-model="selectedCategories">
+                                    <span class="ml-2">Accessories</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-6">
+                            <h3 class="font-semibold mb-2">Price Range</h3>
+                            <input type="range" min="0" max="100" class="w-full" x-model="priceRange">
+                            <div class="flex justify-between">
+                                <span>$0</span>
+                                <span x-text="`$${priceRange}`"></span>
+                            </div>
+                        </div>
+                        
+                        <button @click="applyFilters()" class="w-full bg-indigo-600 text-white py-2 rounded-md hover:bg-indigo-700 transition">Apply Filters</button>
+                    </div>
+                    
+                    <!-- Product List -->
+                    <div class="md:w-3/4">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-2xl font-bold">All Products</h2>
+                            <div class="flex items-center">
+                                <span class="mr-2">Sort by:</span>
+                                <select class="border rounded-md p-2" x-model="sortBy">
+                                    <option value="name">Name</option>
+                                    <option value="priceLow">Price: Low to High</option>
+                                    <option value="priceHigh">Price: High to Low</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <template x-for="product in filteredProducts" :key="product.id">
+                                <div class="bg-white rounded-lg shadow-md overflow-hidden product-card transition">
+                                    <img :src="product.image" :alt="product.name" class="w-full h-48 object-cover">
+                                    <div class="p-4">
+                                        <h3 class="font-semibold text-lg mb-2" x-text="product.name"></h3>
+                                        <p class="text-gray-600 mb-4" x-text="product.description"></p>
+                                        <div class="flex justify-between items-center">
+                                            <span class="text-indigo-600 font-bold" x-text="`$${product.price}`"></span>
+                                            <button @click="addToCart(product)" class="bg-indigo-600 text-white px-3 py-1 rounded-md hover:bg-indigo-700 transition">Add to Cart</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Dashboard -->
+            <div x-show="currentPage === 'admin'" class="fade-in">
+                <h2 class="text-2xl font-bold mb-6">Admin Dashboard</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="text-gray-600">Total Sales</p>
+                                <p class="text-2xl font-bold" x-text="`$${adminData.totalSales}`"></p>
+                            </div>
+                            <div class="text-indigo-600 text-3xl">
+                                <i class="fas fa-dollar-sign"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="text-gray-600">Total Orders</p>
+                                <p class="text-2xl font-bold" x-text="adminData.totalOrders"></p>
+                            </div>
+                            <div class="text-indigo-600 text-3xl">
+                                <i class="fas fa-shopping-bag"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="text-gray-600">Total Products</p>
+                                <p class="text-2xl font-bold" x-text="adminData.totalProducts"></p>
+                            </div>
+                            <div class="text-indigo-600 text-3xl">
+                                <i class="fas fa-cube"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="text-gray-600">Total Customers</p>
+                                <p class="text-2xl font-bold" x-text="adminData.totalCustomers"></p>
+                            </div>
+                            <div class="text-indigo-600 text-3xl">
+                                <i class="fas fa-users"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow-md overflow-hidden mb-8">
+                    <div class="px-6 py-4 border-b">
+                        <h3 class="font-semibold text-lg">Recent Orders</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order ID</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <template x-for="order in adminData.recentOrders" :key="order.id">
+                                    <tr>
+                                        <td class="px-6 py-4 whitespace-nowrap" x-text="order.id"></td>
+                                        <td class="px-6 py-4 whitespace-nowrap" x-text="order.customer"></td>
+                                        <td class="px-6 py-4 whitespace-nowrap" x-text="order.date"></td>
+                                        <td class="px-6 py-4 whitespace-nowrap" x-text="`$${order.amount}`"></td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span x-text="order.status" :class="{
+                                                'px-2 inline-flex text-xs leading-5 font-semibold rounded-full': true,
+                                                'bg-green-100 text-green-800': order.status === 'Delivered',
+                                                'bg-yellow-100 text-yellow-800': order.status === 'Processing',
+                                                'bg-blue-100 text-blue-800': order.status === 'Shipped'
+                                            }"></span>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                        <div class="px-6 py-4 border-b">
+                            <h3 class="font-semibold text-lg">Add New Product</h3>
+                        </div>
+                        <div class="p-6">
+                            <form @submit.prevent="addProduct()">
+                                <div class="mb-4">
+                                    <label class="block text-gray-700 mb-2">Product Name</label>
+                                    <input type="text" class="w-full border rounded-md p-2" x-model="newProduct.name" required>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="block text-gray-700 mb-2">Description</label>
+                                    <textarea class="w-full border rounded-md p-2" x-model="newProduct.description" required></textarea>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="block text-gray-700 mb-2">Price</label>
+                                    <input type="number" step="0.01" class="w-full border rounded-md p-2" x-model="newProduct.price" required>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="block text-gray-700 mb-2">Category</label>
+                                    <select class="w-full border rounded-md p-2" x-model="newProduct.category" required>
+                                        <option value="home">Home Decor</option>
+                                        <option value="kitchen">Kitchen</option>
+                                        <option value="accessories">Accessories</option>
+                                    </select>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="block text-gray-700 mb-2">Image URL</label>
+                                    <input type="text" class="w-full border rounded-md p-2" x-model="newProduct.image" required>
+                                </div>
+                                <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700 transition">Add Product</button>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                        <div class="px-6 py-4 border-b">
+                            <h3 class="font-semibold text-lg">Inventory Management</h3>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Product</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stock</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                                    <template x-for="product in products" :key="product.id">
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="flex items-center">
+                                                    <div class="flex-shrink-0 h-10 w-10">
+                                                        <img class="h-10 w-10 rounded-full object-cover" :src="product.image" :alt="product.name">
+                                                    </div>
+                                                    <div class="ml-4">
+                                                        <div class="text-sm font-medium text-gray-900" x-text="product.name"></div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500" x-text="product.category"></td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500" x-text="`$${product.price}`"></td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span x-text="product.stock" :class="{
+                                                    'px-2 inline-flex text-xs leading-5 font-semibold rounded-full': true,
+                                                    'bg-green-100 text-green-800': product.stock > 10,
+                                                    'bg-yellow-100 text-yellow-800': product.stock > 0 && product.stock <= 10,
+                                                    'bg-red-100 text-red-800': product.stock === 0
+                                                }"></span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                                <button @click="editProduct(product)" class="text-indigo-600 hover:text-indigo-900 mr-3">Edit</button>
+                                                <button @click="deleteProduct(product)" class="text-red-600 hover:text-red-900">Delete</button>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Other pages would go here (About, Contact, Profile, Orders, etc.) -->
+            
+            <!-- About Page -->
+            <div x-show="currentPage === 'about'" class="fade-in max-w-3xl mx-auto">
+                <h2 class="text-2xl font-bold mb-6">About Artisan Alley</h2>
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <p class="mb-4">Artisan Alley is a platform dedicated to connecting skilled artisans with customers who appreciate handcrafted, high-quality products.</p>
+                    <p class="mb-4">We believe in supporting small businesses and sustainable practices. All our products are made with care and attention to detail.</p>
+                    <p>Founded in 2023, our mission is to preserve traditional crafting techniques while providing a modern shopping experience.</p>
+                </div>
+            </div>
+
+            <!-- Contact Page -->
+            <div x-show="currentPage === 'contact'" class="fade-in max-w-3xl mx-auto">
+                <h2 class="text-2xl font-bold mb-6">Contact Us</h2>
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <form>
+                        <div class="mb-4">
+                            <label class="block text-gray-700 mb-2">Name</label>
+                            <input type="text" class="w-full border rounded-md p-2" required>
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-gray-700 mb-2">Email</label>
+                            <input type="email" class="w-full border rounded-md p-2" required>
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-gray-700 mb-2">Message</label>
+                            <textarea rows="5" class="w-full border rounded-md p-2" required></textarea>
+                        </div>
+                        <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700 transition">Send Message</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Profile Page -->
+            <div x-show="currentPage === 'profile'" class="fade-in max-w-3xl mx-auto">
+                <h2 class="text-2xl font-bold mb-6">Your Profile</h2>
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <div class="flex items-center mb-6">
+                        <div class="w-24 h-24 bg-indigo-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-user text-indigo-400 text-4xl"></i>
+                        </div>
+                        <div class="ml-6">
+                            <h3 class="text-xl font-semibold">John Doe</h3>
+                            <p class="text-gray-600">john.doe@example.com</p>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <h4 class="font-semibold mb-2">Personal Information</h4>
+                            <p class="text-gray-600">123 Main Street</p>
+                            <p class="text-gray-600">New York, NY 10001</p>
+                            <p class="text-gray-600">Phone: (555) 123-4567</p>
+                        </div>
+                        
+                        <div>
+                            <h4 class="font-semibold mb-2">Account Settings</h4>
+                            <button class="block w-full text-left mb-2 text-indigo-600 hover:text-indigo-800">Change Password</button>
+                            <button class="block w-full text-left mb-2 text-indigo-600 hover:text-indigo-800">Payment Methods</button>
+                            <button class="block w-full text-left text-indigo-600 hover:text-indigo-800">Notification Preferences</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Orders Page -->
+            <div x-show="currentPage === 'orders'" class="fade-in">
+                <h2 class="text-2xl font-bold mb-6">Your Orders</h2>
+                <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order ID</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Items</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap">#ORD-12345</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">June 15, 2023</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">3 items</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">$147.00</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Delivered</span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap">#ORD-12346</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">June 10, 2023</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">2 items</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">$89.99</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">Shipped</span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap">#ORD-12347</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">June 5, 2023</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">1 item</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">$45.50</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">Processing</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-gray-800 text-white mt-12">
+            <div class="container mx-auto px-4 py-8">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Artisan Alley</h3>
+                        <p class="text-gray-400">Handcrafted products for your everyday life.</p>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Shop</h3>
+                        <ul class="space-y-2">
+                            <li><a href="#" class="text-gray-400 hover:text-white">All Products</a></li>
+                            <li><a href="#" class="text-gray-400 hover:text-white">Home Decor</a></li>
+                            <li><a href="#" class="text-gray-400 hover:text-white">Kitchenware</a></li>
+                            <li><a href="#" class="text-gray-400 hover:text-white">Accessories</a></li>
+                        </ul>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Company</h3>
+                        <ul class="space-y-2">
+                            <li><a href="#" class="text-gray-400 hover:text-white">About Us</a></li>
+                            <li><a href="#" class="text-gray-400 hover:text-white">Contact</a></li>
+                            <li><a href="#" class="text-gray-400 hover:text-white">Shipping & Returns</a></li>
+                            <li><a href="#" class="text-gray-400 hover:text-white">Privacy Policy</a></li>
+                        </ul>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Stay Connected</h3>
+                        <div class="flex space-x-4 mb-4">
+                            <a href="#" class="text-gray-400 hover:text-white"><i class="fab fa-face-f"></i></a>
+                            <a href="#" class="text-gray-400 hover:text-white"><i class="fab fa-instagram"></i></a>
+                            <a href="#" class="text-gray-400 hover:text-white"><i class="fab fa-pinterest"></i></a>
+                            <a href="#" class="text-gray-400 hover:text-white"><i class="fab fa-twitter"></i></a>
+                        </div>
+                        <p class="text-gray-400">Subscribe to our newsletter</p>
+                        <div class="mt-2 flex">
+                            <input type="email" placeholder="Your email" class="bg-gray-700 text-white px-4 py-2 rounded-l-md w-full">
+                            <button class="bg-indigo-600 px-4 py-2 rounded-r-md hover:bg-indigo-700 transition">Join</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="border-t border-gray-700 mt-8 pt-6 text-center text-gray-400">
+                    <p>© 2023 Artisan Alley. All rights reserved.</p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        function ecommerceApp() {
+            return {
+                currentPage: 'home',
+                cartOpen: false,
+                userMenuOpen: false,
+                mobileMenuOpen: false,
+                isAdmin: false,
+                selectedCategories: [],
+                priceRange: 100,
+                sortBy: 'name',
+                cart: [],
+                newProduct: {
+                    name: '',
+                    description: '',
+                    price: 0,
+                    category: 'home',
+                    image: '',
+                    stock: 10
+                },
+                adminData: {
+                    totalSales: 12480,
+                    totalOrders: 142,
+                    totalProducts: 25,
+                    totalCustomers: 98,
+                    recentOrders: [
+                        { id: '#ORD-12401', customer: 'Emily Johnson', date: 'Jun 18, 2023', amount: 87.50, status: 'Processing' },
+                        { id: '#ORD-12400', customer: 'Michael Brown', date: 'Jun 18, 2023', amount: 152.00, status: 'Shipped' },
+                        { id: '#ORD-12399', customer: 'Sarah Williams', date: 'Jun 17, 2023', amount: 65.99, status: 'Delivered' },
+                        { id: '#ORD-12398', customer: 'David Miller', date: 'Jun 17, 2023', amount: 43.50, status: 'Delivered' },
+                        { id: '#ORD-12397', customer: 'Jennifer Davis', date: 'Jun 16, 2023', amount: 199.99, status: 'Shipped' }
+                    ]
+                },
+                products: [
+                    { id: 1, name: 'Handcrafted Ceramic Vase', description: 'Beautiful hand-painted ceramic vase', price: 45.99, category: 'home', image: 'https://images.unsplash.com/photo-1589985270826-4b7fe135a9c4?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTB8fGNlcmFtaWMlMjB2YXNlfGVufDB8fDB8fHww&auto=format&fit=crop&w=500&q=60', stock: 15 },
+                    { id: 2, name: 'Artisan Wooden Cutting Board', description: 'Premium hardwood cutting board', price: 59.99, category: 'kitchen', image: 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTZ8fGN1dHRpbmclMjBib2FyZHxlbnwwfHwwfHx8MA%3D%3D&auto=format&fit=crop&w=500&q=60', stock: 12 },
+                    { id: 3, name: 'Handwoven Throw Blanket', description: 'Cozy blanket made from natural fibers', price: 74.50, category: 'home', image: 'https://images.unsplash.com/photo-1577410115030-6d5b773580ff?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTB8fGJsYW5rZXR8ZW58MHx8MHx8fDA%3D&auto=format&fit=crop&w=500&q=60', stock: 8 },
+                    { id: 4, name: 'Handmade Leather Journal', description: 'Premium leather bound journal', price: 32.99, category: 'accessories', image: 'https://images.unsplash.com/photo-1531346878377-a5be20888e57?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTB8fGpvdXJuYWx8ZW58MHx8MHx8fDA%3D&auto=format&fit=crop&w=500&q=60', stock: 20 },
+                    { id: 5, name: 'Artisan Ceramic Mug Set', description: 'Set of 4 handcrafted ceramic mugs', price: 48.99, category: 'kitchen', image: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTF8fG11Z3N8ZW58MHx8MHx8fDA%3D&auto=format&fit=crop&w=500&q=60', stock: 18 },
+                    { id: 6, name: 'Handcrafted Soy Candle', description: 'Natural soy candle with essential oils', price: 24.99, category: 'home', image: 'https://images.unsplash.com/photo-1589784985752-640c5e565b4e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTV8fGNhbmRsZXxlbnwwfHwwfHx8MA%3D%3D&auto=format&fit=crop&w=500&q=60', stock: 25 },
+                    { id: 7, name: 'Handmade Pottery Bowl', description: 'Beautiful hand-thrown pottery bowl', price: 36.50, category: 'home', image: 'https://images.unsplash.com/photo-1587334274527-ba54f0b5a357?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTJ8fGJvd2x8ZW58MHx8MHx8fDA%3D&auto=format&fit=crop&w=500&q=60', stock: 10 },
+                    { id: 8, name: 'Artisan Macrame Wall Hanging', description: 'Hand-knotted macrame wall decor', price: 42.99, category: 'home', image: 'https://images.unsplash.com/photo-1591508626635-eaae38e87663?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTB8fG1hY3JhbWV8ZW58MHx8MHx8fDA%3D&auto=format&fit=crop&w=500&q=60', stock: 7 }
+                ],
+                get filteredProducts() {
+                    let filtered = this.products;
+                    
+                    // Filter by category
+                    if (this.selectedCategories.length > 0) {
+                        filtered = filtered.filter(product => 
+                            this.selectedCategories.includes(product.category)
+                        );
+                    }
+                    
+                    // Filter by price
+                    filtered = filtered.filter(product => 
+                        product.price <= this.priceRange
+                    );
+                    
+                    // Sort products
+                    if (this.sortBy === 'name') {
+                        filtered.sort((a, b) => a.name.localeCompare(b.name));
+                    } else if (this.sortBy === 'priceLow') {
+                        filtered.sort((a, b) => a.price - b.price);
+                    } else if (this.sortBy === 'priceHigh') {
+                        filtered.sort((a, b) => b.price - a.price);
+                    }
+                    
+                    return filtered;
+                },
+                get cartTotal() {
+                    return this.cart.reduce((total, item) => total + (item.price * item.quantity), 0).toFixed(2);
+                },
+                addToCart(product) {
+                    const existingItem = this.cart.find(item => item.id === product.id);
+                    
+                    if (existingItem) {
+                        existingItem.quantity += 1;
+                    } else {
+                        this.cart.push({
+                            ...product,
+                            quantity: 1
+                        });
+                    }
+                    
+                    this.cartOpen = true;
+                    
+                    // Show notification
+                    this.showNotification(`${product.name} added to cart!`);
+                },
+                removeFromCart(index) {
+                    this.cart.splice(index, 1);
+                },
+                updateQuantity(item, change) {
+                    item.quantity += change;
+                    
+                    if (item.quantity <= 0) {
+                        this.cart = this.cart.filter(cartItem => cartItem.id !== item.id);
+                    }
+                },
+                checkout() {
+                    if (this.cart.length === 0) return;
+                    
+                    alert(`Thank you for your order! Total: $${this.cartTotal}`);
+                    this.cart = [];
+                    this.cartOpen = false;
+                },
+                applyFilters() {
+                    // Filters are applied reactively through the filteredProducts getter
+                    // This function is kept for potential future use
+                    console.log('Filters applied');
+                },
+                toggleAdmin() {
+                    this.isAdmin = !this.isAdmin;
+                    this.currentPage = this.isAdmin ? 'admin' : 'home';
+                },
+                addProduct() {
+                    const newId = Math.max(...this.products.map(p => p.id)) + 1;
+                    
+                    this.products.push({
+                        id: newId,
+                        ...this.newProduct
+                    });
+                    
+                    // Reset form
+                    this.newProduct = {
+                        name: '',
+                        description: '',
+                        price: 0,
+                        category: 'home',
+                        image: '',
+                        stock: 10
+                    };
+                    
+                    this.showNotification('Product added successfully!');
+                },
+                editProduct(product) {
+                    // In a real app, this would open a modal or form for editing
+                    alert(`Edit product: ${product.name}`);
+                },
+                deleteProduct(product) {
+                    if (confirm(`Are you sure you want to delete ${product.name}?`)) {
+                        this.products = this.products.filter(p => p.id !== product.id);
+                        this.showNotification('Product deleted successfully!');
+                    }
+                },
+                showNotification(message) {
+                    // Create notification element
+                    const notification = document.createElement('div');
+                    notification.className = 'fixed bottom-4 right-4 bg-indigo-600 text-white px-4 py-2 rounded-md shadow-lg';
+                    notification.textContent = message;
+                    
+                    // Add to page
+                    document.body.appendChild(notification);
+                    
+                    // Remove after 3 seconds
+                    setTimeout(() => {
+                        notification.remove();
+                    }, 3000);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
